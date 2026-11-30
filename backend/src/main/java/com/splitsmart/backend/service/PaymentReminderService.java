@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class PaymentReminderService {
@@ -110,6 +111,14 @@ public class PaymentReminderService {
         PaymentReminder reminder = reminderRepository.save(
                 new PaymentReminder(group, sender, recipient, amountOwed));
         return toResponse(reminder);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentReminderResponse> getReceivedReminders(Long recipientId) {
+        return reminderRepository.findByRecipientIdOrderByCreatedAtDescIdDesc(recipientId)
+                .stream()
+                .map(PaymentReminderService::toResponse)
+                .toList();
     }
 
     static PaymentReminderResponse toResponse(PaymentReminder reminder) {

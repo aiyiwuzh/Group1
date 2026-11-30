@@ -171,6 +171,20 @@
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReceivedReminders"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:text="Received reminders"
+                    android:textAllCaps="false"
+                    android:textSize="16sp"
+                    android:textColor="@color/brand_ink"
+                    app:strokeColor="@color/card_outline"
+                    app:cornerRadius="16dp"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogout"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"

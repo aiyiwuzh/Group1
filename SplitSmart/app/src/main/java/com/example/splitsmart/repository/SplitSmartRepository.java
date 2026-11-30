@@ -48,6 +48,10 @@ public class SplitSmartRepository {
                 auth, groupId, new PaymentReminderRequest(recipientId));
     }
 
+    public Call<List<PaymentReminder>> getReceivedReminders(String auth) {
+        return apiService.getReceivedReminders(auth);
+    }
+
     public Call<HistoryResponse> getHistory(
             String auth, long groupId, HistoryFilters filters) {
         return apiService.getHistory(auth, groupId, filters.getKeyword(),

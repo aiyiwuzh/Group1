@@ -64,6 +64,9 @@
         <activity
             android:name=".MonthlySummaryActivity"
             android:exported="false" />
+        <activity
+            android:name=".ReceivedRemindersActivity"
+            android:exported="false" />
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />

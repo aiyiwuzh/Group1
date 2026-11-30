@@ -192,6 +192,10 @@ public interface ApiService {
             @Path("groupId") long groupId,
             @Body PaymentReminderRequest request);
 
+    @GET("api/reminders/received")
+    Call<List<PaymentReminder>> getReceivedReminders(
+            @Header("Authorization") String auth);
+
     // History and monthly summaries. Null query values are left out of the URL.
 
     @GET("api/groups/{groupId}/history")

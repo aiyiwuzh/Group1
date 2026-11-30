@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -219,5 +220,42 @@ class PaymentReminderServiceTest {
                 eq(GROUP_ID), eq(ALICE_ID), eq(BOB_ID),
                 eq(Instant.parse("2026-11-29T18:00:00Z")));
         verify(reminderRepository).save(any(PaymentReminder.class));
+    }
+
+    @Test
+    void receivedRemindersAreScopedToRecipientAndMappedNewestFirst() {
+        PaymentReminder newer = new PaymentReminder(group, alice, bob,
+                new BigDecimal("12.50"));
+        ReflectionTestUtils.setField(newer, "id", 502L);
+        ReflectionTestUtils.setField(newer, "createdAt", NOW);
+        PaymentReminder older = new PaymentReminder(group, alice, bob,
+                new BigDecimal("8.00"));
+        ReflectionTestUtils.setField(older, "id", 501L);
+        ReflectionTestUtils.setField(older, "createdAt", NOW.minusSeconds(60));
+        when(reminderRepository.findByRecipientIdOrderByCreatedAtDescIdDesc(BOB_ID))
+                .thenReturn(List.of(newer, older));
+
+        List<PaymentReminderResponse> received =
+                reminderService.getReceivedReminders(BOB_ID);
+
+        assertEquals(2, received.size());
+        assertEquals(502L, received.get(0).id());
+        assertEquals("Alice User", received.get(0).sender().name());
+        assertEquals("Roommates", received.get(0).groupName());
+        assertEquals(new BigDecimal("12.50"), received.get(0).amount());
+        assertEquals(501L, received.get(1).id());
+        verify(reminderRepository)
+                .findByRecipientIdOrderByCreatedAtDescIdDesc(BOB_ID);
+        verifyNoMoreInteractions(reminderRepository);
+    }
+
+    @Test
+    void receivedRemindersReturnsAnEmptyListWhenNoneExist() {
+        when(reminderRepository.findByRecipientIdOrderByCreatedAtDescIdDesc(BOB_ID))
+                .thenReturn(List.of());
+
+        assertTrue(reminderService.getReceivedReminders(BOB_ID).isEmpty());
+        verify(reminderRepository)
+                .findByRecipientIdOrderByCreatedAtDescIdDesc(BOB_ID);
     }
 }
