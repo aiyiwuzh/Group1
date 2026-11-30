@@ -36,6 +36,7 @@ public class ExpenseDetailActivity extends AppCompatActivity {
     private Button editButton;
     private Button deleteButton;
     private Button markSettledButton;
+    private Button deleteReceiptButton;
     private TextView errorText;
 
     @Override
@@ -53,6 +54,8 @@ public class ExpenseDetailActivity extends AppCompatActivity {
         deleteButton = findViewById(R.id.btnDeleteExpense);
         markSettledButton = findViewById(R.id.btnMarkSettledExpense);
         findViewById(R.id.btnViewReceipt).setOnClickListener(v -> loadReceipt());
+        deleteReceiptButton = findViewById(R.id.btnDeleteReceipt);
+        deleteReceiptButton.setOnClickListener(v -> confirmDeleteReceipt());
         errorText = findViewById(R.id.tvDetailError);
         Button backButton = findViewById(R.id.btnBack);
 
@@ -154,6 +157,7 @@ public class ExpenseDetailActivity extends AppCompatActivity {
         int actions = expense.canEdit() ? View.VISIBLE : View.GONE;
         editButton.setVisibility(actions);
         deleteButton.setVisibility(actions);
+        deleteReceiptButton.setVisibility(actions);
         markSettledButton.setVisibility(expense.canEdit() && !expense.isSettled()
                 ? View.VISIBLE : View.GONE);
     }
@@ -205,6 +209,48 @@ public class ExpenseDetailActivity extends AppCompatActivity {
                     }
                     @Override public void onFailure(Call<ResponseBody> call, Throwable t) {
                         Toast.makeText(ExpenseDetailActivity.this, "Could not load the receipt photo.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void confirmDeleteReceipt() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete receipt photo?")
+                .setMessage("The receipt photo will be removed for everyone in the "
+                        + "group. The expense itself is not changed. "
+                        + "This can't be undone.")
+                .setPositiveButton("Delete", (dialog, which) -> deleteReceipt())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteReceipt() {
+        deleteReceiptButton.setEnabled(false);
+
+        RetrofitClient.getApiService()
+                .deleteReceipt(auth, expenseId)
+                .enqueue(new Callback<Void>() {
+
+                    @Override
+                    public void onResponse(Call<Void> call,
+                                           Response<Void> response) {
+                        deleteReceiptButton.setEnabled(true);
+
+                        if (response.isSuccessful()) {
+                            errorText.setText("");
+                            Toast.makeText(ExpenseDetailActivity.this,
+                                    "Receipt photo deleted",
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            errorText.setText(ExpenseUtils.errorMessage(
+                                    response, "Could not delete receipt photo"));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<Void> call, Throwable t) {
+                        deleteReceiptButton.setEnabled(true);
+                        errorText.setText("Cannot connect to the server.");
                     }
                 });
     }

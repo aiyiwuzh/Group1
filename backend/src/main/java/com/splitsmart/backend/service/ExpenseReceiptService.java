@@ -53,6 +53,19 @@ public class ExpenseReceiptService {
                         HttpStatus.NOT_FOUND, "No receipt photo is attached"));
     }
 
+    @Transactional
+    public void delete(Long userId, Long expenseId) {
+        Expense expense = requireExpense(expenseId, userId);
+        if (!expense.getCreator().getId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the expense creator can delete a receipt photo");
+        }
+        ExpenseReceipt receipt = receiptRepository.findById(expenseId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No receipt photo is attached"));
+        receiptRepository.delete(receipt);
+    }
+
     private Expense requireExpense(Long expenseId, Long userId) {
         Expense expense = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new ResponseStatusException(

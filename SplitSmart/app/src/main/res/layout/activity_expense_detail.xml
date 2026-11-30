@@ -123,6 +123,19 @@
             android:layout_marginTop="8dp" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteReceipt"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Delete receipt photo"
+            android:textAllCaps="false"
+            android:textColor="@color/error"
+            app:strokeColor="@color/error"
+            app:cornerRadius="14dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMarkSettledExpense"
             android:layout_width="match_parent"
             android:layout_height="54dp"

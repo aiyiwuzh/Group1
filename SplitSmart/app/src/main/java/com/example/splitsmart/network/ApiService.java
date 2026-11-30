@@ -146,6 +146,10 @@ public interface ApiService {
     Call<ResponseBody> getReceipt(@Header("Authorization") String auth,
             @Path("id") long expenseId);
 
+    @DELETE("api/expenses/{id}/receipt")
+    Call<Void> deleteReceipt(@Header("Authorization") String auth,
+            @Path("id") long expenseId);
+
     // Balances and settlements
 
     @GET("api/groups/{groupId}/balances")

@@ -119,4 +119,11 @@ public class ExpenseController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(receipt.getContentType()))
                 .body(receipt.getImageData());
     }
+
+    @DeleteMapping("/expenses/{id}/receipt")
+    public ResponseEntity<Void> deleteReceipt(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        receiptService.delete(currentUserId(jwt), id);
+        return ResponseEntity.noContent().build();
+    }
 }
