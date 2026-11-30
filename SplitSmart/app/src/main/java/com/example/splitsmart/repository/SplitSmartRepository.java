@@ -3,6 +3,8 @@ package com.example.splitsmart.repository;
 import com.example.splitsmart.model.BalanceSummary;
 import com.example.splitsmart.model.HistoryResponse;
 import com.example.splitsmart.model.MonthlySummary;
+import com.example.splitsmart.model.PaymentReminder;
+import com.example.splitsmart.model.PaymentReminderRequest;
 import com.example.splitsmart.model.Settlement;
 import com.example.splitsmart.model.SettlementRequest;
 import com.example.splitsmart.network.ApiService;
@@ -38,6 +40,12 @@ public class SplitSmartRepository {
 
     public Call<Void> deleteSettlement(String auth, long settlementId) {
         return apiService.deleteSettlement(auth, settlementId);
+    }
+
+    public Call<PaymentReminder> sendReminder(
+            String auth, long groupId, long recipientId) {
+        return apiService.sendReminder(
+                auth, groupId, new PaymentReminderRequest(recipientId));
     }
 
     public Call<HistoryResponse> getHistory(

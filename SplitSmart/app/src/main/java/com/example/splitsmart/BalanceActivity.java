@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -16,11 +17,14 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.splitsmart.model.BalanceSummary;
 import com.example.splitsmart.model.PairwiseBalance;
+import com.example.splitsmart.model.PaymentReminder;
 import com.example.splitsmart.model.Settlement;
 import com.example.splitsmart.model.SuggestedPayment;
 import com.example.splitsmart.network.RetrofitClient;
 import com.example.splitsmart.viewmodel.BalanceViewModel;
+import com.example.splitsmart.viewmodel.ReminderViewModel;
 import com.example.splitsmart.viewmodel.SettlementViewModel;
+import com.google.android.material.button.MaterialButton;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -41,6 +45,8 @@ public class BalanceActivity extends AppCompatActivity {
     private String auth;
     private BalanceViewModel balanceViewModel;
     private SettlementViewModel settlementViewModel;
+    private ReminderViewModel reminderViewModel;
+    private MaterialButton pendingReminderButton;
     private TextView totals;
     private TextView balanceError;
     private TextView settlementError;
@@ -81,6 +87,7 @@ public class BalanceActivity extends AppCompatActivity {
 
         balanceViewModel = new ViewModelProvider(this).get(BalanceViewModel.class);
         settlementViewModel = new ViewModelProvider(this).get(SettlementViewModel.class);
+        reminderViewModel = new ViewModelProvider(this).get(ReminderViewModel.class);
 
         balanceViewModel.getSummary().observe(this, this::renderBalances);
         balanceViewModel.getError().observe(this,
@@ -93,6 +100,8 @@ public class BalanceActivity extends AppCompatActivity {
                 loadData();
             }
         });
+        reminderViewModel.getSentReminder().observe(this, this::onReminderSent);
+        reminderViewModel.getError().observe(this, this::onReminderFailed);
     }
 
     @Override
@@ -196,8 +205,71 @@ public class BalanceActivity extends AppCompatActivity {
                 row.addView(payButton, buttonParams);
             }
 
+            if (canRemind(balance.getStatus())) {
+                MaterialButton remindButton = new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                remindButton.setText("Send reminder");
+                remindButton.setAllCaps(false);
+                remindButton.setTextColor(0xFF0F8B8D);
+                remindButton.setStrokeColor(ColorStateList.valueOf(0xFF0F8B8D));
+                remindButton.setCornerRadius(dp(14));
+                remindButton.setContentDescription(
+                        "Send payment reminder to " + balance.getMemberName());
+                remindButton.setOnClickListener(v -> confirmReminder(balance, remindButton));
+                LinearLayout.LayoutParams remindParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+                remindParams.topMargin = dp(8);
+                row.addView(remindButton, remindParams);
+            }
+
             addCardRow(balanceRows, row);
         }
+    }
+
+    // Only members who are owed money can remind the other person.
+    static boolean canRemind(String status) {
+        return "OWES_YOU".equals(status);
+    }
+
+    static String reminderConfirmMessage(String memberName, BigDecimal amount) {
+        return memberName + " will get an in-app reminder that they owe you "
+                + ExpenseUtils.formatMoney(amount) + ".";
+    }
+
+    private void confirmReminder(PairwiseBalance balance, MaterialButton button) {
+        new AlertDialog.Builder(this)
+                .setTitle("Send payment reminder?")
+                .setMessage(reminderConfirmMessage(
+                        balance.getMemberName(), balance.getAmount()))
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Send", (dialog, which) -> {
+                    pendingReminderButton = button;
+                    button.setEnabled(false);
+                    reminderViewModel.sendReminder(auth, groupId, balance.getMemberId());
+                })
+                .show();
+    }
+
+    private void onReminderSent(PaymentReminder reminder) {
+        if (reminder == null) return;
+        String name = reminder.getRecipient() == null
+                ? "your group member" : reminder.getRecipient().getName();
+        Toast.makeText(this, "Reminder sent to " + name, Toast.LENGTH_SHORT).show();
+        finishReminder();
+    }
+
+    private void onReminderFailed(String message) {
+        if (message == null || message.isBlank()) return;
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        finishReminder();
+    }
+
+    private void finishReminder() {
+        if (pendingReminderButton != null) {
+            pendingReminderButton.setEnabled(true);
+            pendingReminderButton = null;
+        }
+        reminderViewModel.clearResult();
     }
 
     private void renderSettlements(List<Settlement> settlements) {

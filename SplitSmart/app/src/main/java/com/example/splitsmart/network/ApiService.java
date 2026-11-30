@@ -14,6 +14,8 @@ import com.example.splitsmart.model.HistoryResponse;
 import com.example.splitsmart.model.LoginRequest;
 import com.example.splitsmart.model.LoginResponse;
 import com.example.splitsmart.model.MonthlySummary;
+import com.example.splitsmart.model.PaymentReminder;
+import com.example.splitsmart.model.PaymentReminderRequest;
 import com.example.splitsmart.model.RegisterRequest;
 import com.example.splitsmart.model.RegisterResponse;
 import com.example.splitsmart.model.Settlement;
@@ -177,6 +179,14 @@ public interface ApiService {
     Call<Void> deleteSettlement(
             @Header("Authorization") String auth,
             @Path("id") long settlementId);
+
+    // Payment reminders
+
+    @POST("api/groups/{groupId}/reminders")
+    Call<PaymentReminder> sendReminder(
+            @Header("Authorization") String auth,
+            @Path("groupId") long groupId,
+            @Body PaymentReminderRequest request);
 
     // History and monthly summaries. Null query values are left out of the URL.
 
