@@ -121,6 +121,28 @@ public class PaymentReminderService {
                 .toList();
     }
 
+    // PB-04: only the member who received a reminder can mark it read or unread.
+    // Setting the value it already has is allowed, so a repeated tap is harmless.
+    @Transactional
+    public PaymentReminderResponse setReminderRead(
+            Long userId, Long reminderId, boolean read) {
+        PaymentReminder reminder = reminderRepository.findById(reminderId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Reminder not found"));
+
+        if (!reminder.getRecipient().getId().equals(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only the person who received this reminder can mark it read or unread");
+        }
+
+        if (reminder.isRead() != read) {
+            reminder.setRead(read);
+            reminder = reminderRepository.save(reminder);
+        }
+        return toResponse(reminder);
+    }
+
     static PaymentReminderResponse toResponse(PaymentReminder reminder) {
         return new PaymentReminderResponse(
                 reminder.getId(),

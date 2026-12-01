@@ -16,6 +16,7 @@ import com.example.splitsmart.model.LoginResponse;
 import com.example.splitsmart.model.MonthlySummary;
 import com.example.splitsmart.model.PaymentReminder;
 import com.example.splitsmart.model.PaymentReminderRequest;
+import com.example.splitsmart.model.ReminderReadRequest;
 import com.example.splitsmart.model.RegisterRequest;
 import com.example.splitsmart.model.RegisterResponse;
 import com.example.splitsmart.model.Settlement;
@@ -195,6 +196,12 @@ public interface ApiService {
     @GET("api/reminders/received")
     Call<List<PaymentReminder>> getReceivedReminders(
             @Header("Authorization") String auth);
+
+    @PUT("api/reminders/{id}/read")
+    Call<PaymentReminder> setReminderRead(
+            @Header("Authorization") String auth,
+            @Path("id") long reminderId,
+            @Body ReminderReadRequest request);
 
     // History and monthly summaries. Null query values are left out of the URL.
 

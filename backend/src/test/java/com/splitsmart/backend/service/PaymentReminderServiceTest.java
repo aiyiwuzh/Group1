@@ -29,7 +29,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** White-box tests for PB-02: sending a payment reminder. */
+/** White-box tests for PB-02 to PB-04: sending, listing and marking payment reminders. */
 class PaymentReminderServiceTest {
 
     private static final long GROUP_ID = 10L;
@@ -257,5 +257,80 @@ class PaymentReminderServiceTest {
         assertTrue(reminderService.getReceivedReminders(BOB_ID).isEmpty());
         verify(reminderRepository)
                 .findByRecipientIdOrderByCreatedAtDescIdDesc(BOB_ID);
+    }
+
+    // ------------------------------------------------------------------ PB-04: read / unread
+
+    private PaymentReminder receivedByBob(long id, boolean read) {
+        PaymentReminder reminder = new PaymentReminder(group, alice, bob, new BigDecimal("12.50"));
+        // Stub save first: stubbing calls save once, which runs setUp's answer
+        // (id 500). The fields below are set afterwards so they are not overwritten.
+        when(reminderRepository.save(reminder)).thenReturn(reminder);
+        when(reminderRepository.findById(id)).thenReturn(Optional.of(reminder));
+        ReflectionTestUtils.setField(reminder, "id", id);
+        ReflectionTestUtils.setField(reminder, "createdAt", NOW);
+        reminder.setRead(read);
+        return reminder;
+    }
+
+    @Test
+    void recipientMarksAnUnreadReminderAsRead() {
+        PaymentReminder reminder = receivedByBob(600L, false);
+
+        PaymentReminderResponse response = reminderService.setReminderRead(BOB_ID, 600L, true);
+
+        assertTrue(reminder.isRead());
+        assertTrue(response.read());
+        assertEquals(600L, response.id());
+        assertEquals("Roommates", response.groupName());
+        verify(reminderRepository).save(reminder);
+    }
+
+    @Test
+    void recipientMarksAReadReminderAsUnread() {
+        PaymentReminder reminder = receivedByBob(601L, true);
+
+        PaymentReminderResponse response = reminderService.setReminderRead(BOB_ID, 601L, false);
+
+        assertFalse(reminder.isRead());
+        assertFalse(response.read());
+        verify(reminderRepository).save(reminder);
+    }
+
+    @Test
+    void settingTheSameValueAgainChangesNothing() {
+        PaymentReminder reminder = receivedByBob(602L, true);
+
+        PaymentReminderResponse response = reminderService.setReminderRead(BOB_ID, 602L, true);
+
+        assertTrue(response.read());
+        assertTrue(reminder.isRead());
+        verify(reminderRepository, never()).save(any());
+    }
+
+    @Test
+    void senderCannotMarkTheRecipientsReminder() {
+        PaymentReminder reminder = receivedByBob(603L, false);
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> reminderService.setReminderRead(ALICE_ID, 603L, true));
+
+        assertEquals(HttpStatus.FORBIDDEN, statusOf(exception));
+        assertEquals("Only the person who received this reminder can mark it read or unread",
+                exception.getReason());
+        assertFalse(reminder.isRead());
+        verify(reminderRepository, never()).save(any());
+    }
+
+    @Test
+    void missingReminderIsNotFound() {
+        when(reminderRepository.findById(404L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> reminderService.setReminderRead(BOB_ID, 404L, true));
+
+        assertEquals(HttpStatus.NOT_FOUND, statusOf(exception));
+        assertEquals("Reminder not found", exception.getReason());
+        verify(reminderRepository, never()).save(any());
     }
 }

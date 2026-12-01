@@ -5,6 +5,7 @@ import com.example.splitsmart.model.HistoryResponse;
 import com.example.splitsmart.model.MonthlySummary;
 import com.example.splitsmart.model.PaymentReminder;
 import com.example.splitsmart.model.PaymentReminderRequest;
+import com.example.splitsmart.model.ReminderReadRequest;
 import com.example.splitsmart.model.Settlement;
 import com.example.splitsmart.model.SettlementRequest;
 import com.example.splitsmart.network.ApiService;
@@ -50,6 +51,10 @@ public class SplitSmartRepository {
 
     public Call<List<PaymentReminder>> getReceivedReminders(String auth) {
         return apiService.getReceivedReminders(auth);
+    }
+
+    public Call<PaymentReminder> setReminderRead(String auth, long reminderId, boolean read) {
+        return apiService.setReminderRead(auth, reminderId, new ReminderReadRequest(read));
     }
 
     public Call<HistoryResponse> getHistory(

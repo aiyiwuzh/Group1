@@ -24,6 +24,7 @@ public class ReceivedRemindersActivity extends AppCompatActivity {
     private LinearLayout reminderRows;
     private TextView status;
     private TextView emptyState;
+    private TextView unreadSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +37,7 @@ public class ReceivedRemindersActivity extends AppCompatActivity {
         reminderRows = findViewById(R.id.layoutReceivedReminderRows);
         status = findViewById(R.id.tvReceivedReminderStatus);
         emptyState = findViewById(R.id.tvNoReceivedReminders);
+        unreadSummary = findViewById(R.id.tvUnreadReminderSummary);
         findViewById(R.id.btnReceivedRemindersBack).setOnClickListener(v -> finish());
         MaterialButton refresh = findViewById(R.id.btnRefreshReceivedReminders);
         refresh.setOnClickListener(v -> viewModel.load(auth));
@@ -63,6 +65,9 @@ public class ReceivedRemindersActivity extends AppCompatActivity {
         status.setVisibility(View.GONE);
         boolean empty = reminders == null || reminders.isEmpty();
         emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        String summary = ReceivedReminderFormatter.unreadSummary(reminders);
+        unreadSummary.setText(summary);
+        unreadSummary.setVisibility(summary.isEmpty() ? View.GONE : View.VISIBLE);
         if (empty) return;
 
         for (PaymentReminder reminder : reminders) {
@@ -89,6 +94,27 @@ public class ReceivedRemindersActivity extends AppCompatActivity {
             if (!reminder.isRead()) {
                 addTextWithSpacing(card, text("New reminder", 12, 0xFF087477, true), 6);
             }
+
+            // PB-04: toggle read / unread. Disabled while the request is in flight;
+            // the list is redrawn when the server answers.
+            MaterialButton toggle = new MaterialButton(this,
+                    null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            toggle.setText(ReceivedReminderFormatter.readToggleLabel(reminder));
+            toggle.setAllCaps(false);
+            toggle.setTextColor(getColor(R.color.brand_ink));
+            toggle.setCornerRadius(dp(14));
+            toggle.setOnClickListener(v -> {
+                if (reminder.getId() == null) return;
+                toggle.setEnabled(false);
+                viewModel.setRead(auth, reminder.getId(), !reminder.isRead());
+            });
+            LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+            toggleParams.topMargin = dp(10);
+            card.addView(toggle, toggleParams);
+
+            // Read reminders are dimmed so new ones stand out.
+            card.setAlpha(reminder.isRead() ? 0.7f : 1f);
 
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
