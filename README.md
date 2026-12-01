@@ -15,7 +15,9 @@ The Android app and Docker-based Spring Boot + MySQL development environment are
 - **Expense Management (Section 2):** expense create/view/edit/delete, custom category labels, and optional receipt photo attachments are implemented in the backend and Android app. See [Expense API](#expense-api).
 - **Expense Splitting (Section 3):** equal, exact-amount, and percentage splits, saved split inputs, and share previews are implemented in the backend and Android app. See [Expense splitting](#expense-splitting).
 - **Balances & Settlements (Section 4):** pairwise balances, owed/receivable totals, suggested payments, and settlement create/edit/delete are implemented in the backend and Android app.
-- **History & Monthly Summary (Section 5):** a searchable, filterable history of expenses and settlements and a monthly spending summary are implemented in the backend and Android app. See [History API](#history-api).
+- **History & Monthly Summary (Section 5):** a searchable, filterable history of expenses and settlements and a monthly spending summary are implemented in the backend and Android app. See [History API](#history-api). 
+- **Payment Reminders:** Members who are owed money can send in-app payment reminders to members who owe them. Recipients can view their reminders, see the sender, group, amount, and date, and mark reminders as read or unread. Reminders are stored in MySQL and are limited to one reminder per sender-recipient pair per group every 24 hours.
+
 
 ## Architecture
 
@@ -206,6 +208,7 @@ The backend reads its JDBC URL, username, and password from environment variable
 
 The database health endpoint is intended for local development. Remove or restrict it before any public deployment; do not expose raw database details in public error responses.
 
+The backend also includes PaymentReminderController, PaymentReminderService, and PaymentReminderRepository for managing in-app payment reminders. The Android app uses ReminderViewModel, ReceivedRemindersViewModel, and ReceivedRemindersActivity to send, retrieve, and manage reminders.
 
 ### Tests
 
@@ -405,6 +408,50 @@ Create a repayment made outside the app with `POST /api/groups/{groupId}/settlem
 The authenticated user must be one of those two members (the debtor or recipient). Both must belong to the group, the amount must be positive, have at most two decimal places, and not exceed the current debt between them. The note is optional. Only the user who recorded a settlement can edit or delete it. Deleting a settlement recalculates the pairwise balance.
 
 `settled` on an expense is an informational label and does not represent a payment. Marking an expense settled does not create a settlement or change balances. The creator can still edit or delete it; the balance is recalculated from the current expense data.
+
+
+## Payment Reminders
+
+SplitSmart supports in-app payment reminders between group members.
+
+### Sending reminders
+
+On the Balances screen, a member who is owed money can tap **Send reminder** next to the member who owes them. A confirmation dialog appears before the reminder is sent.
+
+Rules enforced by the backend:
+
+- Both users must belong to the group.
+- Users cannot remind themselves.
+- The recipient must currently owe the sender money.
+- A sender can remind the same recipient in the same group only once every 24 hours.
+- The reminder records the outstanding debt amount at the time it is sent.
+- Sending a reminder does not change balances or create a settlement.
+
+### Receiving reminders
+
+Users can open the Received Reminders screen to view their reminders, newest first.
+
+Each reminder displays the sender, group, amount, and date. Unread reminders are highlighted, and users can mark their own reminders as read or unread.
+
+### Reminder API
+
+All endpoints require JWT authentication.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/groups/{groupId}/reminders` | Send a payment reminder |
+| GET | `/api/reminders/received` | Retrieve received reminders |
+| PUT | `/api/reminders/{id}/read` | Mark a reminder read or unread |
+
+Example request to mark a reminder as read:
+
+```json
+{
+  "read": true
+}
+```
+
+Reminder data is stored in the `payment_reminders` table, created by Flyway migration `V10__create_payment_reminders.sql`.
 
 ## History API
 
